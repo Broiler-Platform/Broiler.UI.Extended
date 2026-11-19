@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>Broiler.UI.FormatCodeView</RootNamespace>
+    <AssemblyName>Broiler.UI.FormatCodeView</AssemblyName>
+    <PackageId>Broiler.UI.FormatCodeView</PackageId>
+    <Description>Platform-neutral token-aware Formatting Codes view abstraction.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Broiler.UI.FormatCodeView.Tests" />
+    <InternalsVisibleTo Include="Broiler.UI.FormatCodeView.Standard" />
+    <InternalsVisibleTo Include="Broiler.UI.FormatCodeView.Standard.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Broiler.Documents.FormatCodes" />
+    <PackageReference Include="Broiler.Graphics" />
+    <PackageReference Include="Broiler.UI" />
+  </ItemGroup>
+
+</Project>

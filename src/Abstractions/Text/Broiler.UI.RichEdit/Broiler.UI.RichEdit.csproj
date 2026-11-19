@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>Broiler.UI.RichEdit</RootNamespace>
+    <AssemblyName>Broiler.UI.RichEdit</AssemblyName>
+    <PackageId>Broiler.UI.RichEdit</PackageId>
+    <Description>Platform-neutral Broiler rich-edit document model and control abstraction.</Description>
+  </PropertyGroup>
+
+  <!--
+    Tests and the standard renderer may access internal members of the control
+    surface (UiRichEdit). The internal indexing behind RichTextPosition now lives
+    in Broiler.Documents.Model, which carries its own InternalsVisibleTo (ADR
+    0002/0018). Positions stay opaque to external consumers (ADR 0014).
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Broiler.UI.RichEdit.Tests" />
+    <InternalsVisibleTo Include="Broiler.UI.RichEdit.Standard" />
+    <InternalsVisibleTo Include="Broiler.UI.RichEdit.Standard.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Broiler.Documents.Model" />
+    <PackageReference Include="Broiler.Graphics" />
+    <PackageReference Include="Broiler.UI" />
+  </ItemGroup>
+
+</Project>

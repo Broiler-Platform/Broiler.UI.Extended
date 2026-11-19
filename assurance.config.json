@@ -1,0 +1,29 @@
+{
+  "$comment": "Per-declaration assurance for Broiler.UI.Extended. Product projects only: the 7 shipping packages under src/Abstractions, src/Implementations, and src/Integrations. The src/tests suites and src/samples hosts are not listed. HUMAN_REVIEW.md is a hand-written record and stays as it is; the generated per-unit record goes to HUMAN_REVIEW.units.md.",
+  "schema": 1,
+  "component": "Broiler.UI.Extended",
+  "projects": [
+    "src/Abstractions/Text/Broiler.UI.CodeEditor/Broiler.UI.CodeEditor.csproj",
+    "src/Abstractions/Text/Broiler.UI.FormatCodeView/Broiler.UI.FormatCodeView.csproj",
+    "src/Abstractions/Text/Broiler.UI.RichEdit/Broiler.UI.RichEdit.csproj",
+    "src/Implementations/Standard/Text/Broiler.UI.CodeEditor.Standard/Broiler.UI.CodeEditor.Standard.csproj",
+    "src/Implementations/Standard/Text/Broiler.UI.FormatCodeView.Standard/Broiler.UI.FormatCodeView.Standard.csproj",
+    "src/Implementations/Standard/Text/Broiler.UI.RichEdit.Standard/Broiler.UI.RichEdit.Standard.csproj",
+    "src/Integrations/RichEdit/Broiler.UI.RichEdit.Rtf/Broiler.UI.RichEdit.Rtf.csproj"
+  ],
+  "exclude": [],
+  "exemptionPredicate": "owning-component",
+  "spdx": {
+    "copyright": [ "2026 Broiler Platform contributors" ],
+    "license": "Apache-2.0"
+  },
+  "spdxOverrides": [],
+  "artefacts": {
+    "report": "CODE-ASSURANCE.md",
+    "humanReview": "HUMAN_REVIEW.units.md",
+    "manifest": "assurance.manifest.json"
+  },
+  "forbidDirectives": false,
+  "forgeryVocabulary": "narrow",
+  "regenerateCommand": "dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance generate --root Broiler.UI.Extended"
+}
