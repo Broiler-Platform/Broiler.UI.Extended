@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="Broiler.Graphics.Windows" />
+    <PackageReference Include="Broiler.Native.Windows" />
     <PackageReference Include="Broiler.UI.Button.Standard" />
     <PackageReference Include="Broiler.UI.Label.Standard" />
     <PackageReference Include="Broiler.UI.Panel.Standard" />
