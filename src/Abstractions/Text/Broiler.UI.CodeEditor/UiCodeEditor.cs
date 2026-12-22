@@ -442,7 +442,11 @@ public abstract partial class UiCodeEditor : UiElement, IUiTextEditor, IUiVirtua
     public bool Undo()
     {
         ThrowIfDisposed();
-        return _document?.Undo() ?? false;
+        if (_document?.Undo() is not true)
+            return false;
+
+        EnsureCaretVisible();
+        return true;
     }
 
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=TBF
@@ -451,7 +455,11 @@ public abstract partial class UiCodeEditor : UiElement, IUiTextEditor, IUiVirtua
     public bool Redo()
     {
         ThrowIfDisposed();
-        return _document?.Redo() ?? false;
+        if (_document?.Redo() is not true)
+            return false;
+
+        EnsureCaretVisible();
+        return true;
     }
 
     // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
@@ -628,6 +636,7 @@ public abstract partial class UiCodeEditor : UiElement, IUiTextEditor, IUiVirtua
 
         ClearComposition();
         SetSelection(CodeSelection.Caret(start + text.Length), resetDesiredColumn: true, breakUndoGroup: false);
+        EnsureCaretVisible();
         return true;
     }
 
@@ -811,9 +820,12 @@ public abstract partial class UiCodeEditor : UiElement, IUiTextEditor, IUiVirtua
                 focus += delta;
         }
 
-        if (changed)
-            SetSelection(new CodeSelection(anchor, focus), resetDesiredColumn: true);
-        return changed;
+        if (!changed)
+            return false;
+
+        SetSelection(new CodeSelection(anchor, focus), resetDesiredColumn: true);
+        EnsureCaretVisible();
+        return true;
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF

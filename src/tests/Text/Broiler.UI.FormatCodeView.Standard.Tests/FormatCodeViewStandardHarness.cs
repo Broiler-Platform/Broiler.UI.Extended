@@ -12,7 +12,7 @@ internal sealed class FormatCodeViewTestHost : IUiHost, IUiClipboardHost
 {
     public FormatCodeViewTestHost(BSize size) => ViewportSize = size;
 
-    public BSize ViewportSize { get; }
+    public BSize ViewportSize { get; set; }
 
     public double Scale => 1;
 

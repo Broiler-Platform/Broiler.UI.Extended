@@ -32,6 +32,7 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
     private double _contentHeight;
     private double _scrollX;
     private double _scrollY;
+    private bool _showCaretOnceSized;
     private bool _isSelecting;
     private ScrollbarAxis _dragAxis;
     private double _scrollbarDragOffset;
@@ -42,23 +43,23 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
         SelectionChanged += (_, _) => EnsureCaretVisible();
     }
 
-    public BColor Background { get; set; } = StandardControlPaint.SurfaceAlt;
+    public BColor Background { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.SurfaceAlt;
 
-    public BColor Foreground { get; set; } = StandardControlPaint.Text;
+    public BColor Foreground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Text;
 
-    public BColor InlineCodeForeground { get; set; } = StandardControlPaint.AccentText;
+    public BColor InlineCodeForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.AccentText;
 
-    public BColor ParagraphCodeForeground { get; set; } = StandardControlPaint.Info;
+    public BColor ParagraphCodeForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Info;
 
-    public BColor StructureCodeForeground { get; set; } = StandardControlPaint.Warning;
+    public BColor StructureCodeForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Warning;
 
-    public BColor EscapeForeground { get; set; } = StandardControlPaint.Danger;
+    public BColor EscapeForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Danger;
 
-    public BColor PendingForeground { get; set; } = StandardControlPaint.Success;
+    public BColor PendingForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Success;
 
-    public BColor DiagnosticForeground { get; set; } = StandardControlPaint.Danger;
+    public BColor DiagnosticForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Danger;
 
-    public BColor SelectionBackground { get; set; } = StandardControlPaint.AccentSoft;
+    public BColor SelectionBackground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.AccentSoft;
 
     /// <summary>
     /// The color of selected text, drawn on <see cref="SelectionBackground"/>, or <c>null</c> (the default) to
@@ -69,19 +70,19 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
     /// <see cref="StandardThemeTokens.SelectionText"/> when that differs from the theme's text color, and
     /// otherwise to <c>null</c>.
     /// </summary>
-    public BColor? SelectionForeground { get; set; }
+    public BColor? SelectionForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); }
 
-    public BColor CaretColor { get; set; } = StandardControlPaint.Text;
+    public BColor CaretColor { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Text;
 
-    public BColor BorderColor { get; set; } = StandardControlPaint.Border;
+    public BColor BorderColor { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Border;
 
-    public BColor FocusRing { get; set; } = StandardControlPaint.Focus;
+    public BColor FocusRing { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Focus;
 
     /// <summary>How thick the border is while the pane does not have focus.</summary>
-    public double BorderThickness { get; set; } = 1;
+    public double BorderThickness { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 1;
 
     /// <summary>How thick the border is while the pane has focus.</summary>
-    public double FocusRingThickness { get; set; } = 2;
+    public double FocusRingThickness { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 2;
 
     // The translucent bars the view has always drawn, kept while the theme says nothing about scrollbars.
     private static readonly BColor OwnScrollbarTrack = BColor.FromArgb(0x33, 0x94, 0xA3, 0xB8);
@@ -105,25 +106,25 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
     /// the padding. Once the track or the thumb is fully opaque, as in high contrast, the text stops where the bar
     /// starts instead, whether or not the bar shows.
     /// </remarks>
-    public BColor ScrollbarTrack { get; set; } = PaletteScrollbars.Track;
+    public BColor ScrollbarTrack { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = PaletteScrollbars.Track;
 
     /// <summary>
     /// The thumb of the scrollbars. A translucent gray until a theme gives scrollbars colors of their own; then
     /// <see cref="StandardThemeTokens.ScrollbarThumb"/>. A color set here is kept by <see cref="ApplyTheme"/>.
     /// </summary>
-    public BColor ScrollbarThumb { get; set; } = PaletteScrollbars.Thumb;
+    public BColor ScrollbarThumb { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = PaletteScrollbars.Thumb;
 
-    public BFontStyle Font { get; set; } = new("monospace", 15);
+    public BFontStyle Font { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = new("monospace", 15);
 
-    public double PaddingX { get; set; } = 8;
+    public double PaddingX { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 8;
 
-    public double PaddingY { get; set; } = 6;
+    public double PaddingY { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 6;
 
-    public double CornerRadius { get; set; } = StandardControlPaint.ControlRadius;
+    public double CornerRadius { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.ControlRadius;
 
-    public double ScrollbarThickness { get; set; } = 12;
+    public double ScrollbarThickness { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 12;
 
-    public double MinimumScrollbarThumbLength { get; set; } = 18;
+    public double MinimumScrollbarThumbLength { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 18;
 
     public double VerticalScrollOffset => _scrollY;
 
@@ -187,7 +188,6 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
         if (ScrollbarThumb == _themeScrollbars.Thumb)
             ScrollbarThumb = thumb;
         _themeScrollbars = (track, thumb);
-        Invalidate(UiInvalidationKind.Render);
     }
 
     protected override BSize MeasureCore(BSize availableSize) => new(
@@ -196,13 +196,15 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
 
     protected override void RenderCore(UiRenderContext context)
     {
+        if (_showCaretOnceSized)
+            EnsureCaretVisible();
         EnsureLayout();
         bool focused = Session?.FocusedElement == this;
         BRenderList list = context.RenderList;
         StandardControlPaint.FillRounded(
             list,
             Bounds,
-            IsEnabled ? Background : StandardControlPaint.SurfaceDisabled,
+            IsEnabled ? Background : StandardControlPaint.GetTheme(this).SurfaceDisabled,
             CornerRadius);
         StandardControlPaint.StrokeRounded(
             list,
@@ -419,7 +421,7 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
 
     private BColor TokenColor(FormatCodeToken token) => token.Kind switch
     {
-        FormatCodeTokenKind.Text => IsEnabled ? Foreground : StandardControlPaint.TextDisabled,
+        FormatCodeTokenKind.Text => IsEnabled ? Foreground : StandardControlPaint.GetTheme(this).TextDisabled,
         FormatCodeTokenKind.InlineCode => InlineCodeForeground,
         FormatCodeTokenKind.ParagraphCode => ParagraphCodeForeground,
         FormatCodeTokenKind.StructureCode => StructureCodeForeground,
@@ -722,8 +724,16 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
         return offset;
     }
 
+    /// <summary>
+    /// Scrolls no further than it takes to show the caret. A view that has no size yet, because it is new or hidden,
+    /// cannot tell how far that is, so it does this once it has one.
+    /// </summary>
     private void EnsureCaretVisible()
     {
+        _showCaretOnceSized = ViewportWidth <= 0 || ViewportHeight <= 0;
+        if (_showCaretOnceSized)
+            return;
+
         EnsureLayout();
         VisualLine line = LineForOffset(CaretOffset);
         if (line.Top < _scrollY)
@@ -741,14 +751,21 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
     private void EnsureLayout()
     {
         double width = ViewportWidth;
-        if (ReferenceEquals(_layoutProjection, Projection) &&
-            Equals(_layoutFont, Font) &&
-            _layoutWrapping == Wrapping &&
-            _layoutWidth == width)
+        if (!ReferenceEquals(_layoutProjection, Projection) ||
+            !Equals(_layoutFont, Font) ||
+            _layoutWrapping != Wrapping ||
+            _layoutWidth != width)
         {
-            return;
+            LayOutLines(width);
         }
 
+        // Also for the same lines: a view that has grown shows more of them, so it scrolls less far.
+        _scrollX = ClampHorizontalScroll(_scrollX);
+        _scrollY = ClampVerticalScroll(_scrollY);
+    }
+
+    private void LayOutLines(double width)
+    {
         _lines.Clear();
         _characterAdvance = Math.Max(1, BTextMeasurer.MeasureAdvance("M", Font));
         _lineHeight = Math.Max(1, BTextMeasurer.GetLineHeight(Font));
@@ -804,8 +821,6 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
         _layoutFont = Font;
         _layoutWrapping = Wrapping;
         _layoutWidth = width;
-        _scrollX = ClampHorizontalScroll(_scrollX);
-        _scrollY = ClampVerticalScroll(_scrollY);
     }
 
     private void AddLine(int start, int end, ref double top)

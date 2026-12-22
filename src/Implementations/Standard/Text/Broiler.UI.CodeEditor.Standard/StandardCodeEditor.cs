@@ -100,8 +100,9 @@ public sealed partial class StandardCodeEditor : UiCodeEditor, IStandardThemedCo
     }
 
     /// <summary>
-    /// How many lines the current bounds can show. The renderer paints this
-    /// many and the viewport is sized from it.
+    /// How many lines the current bounds can show, the last of them perhaps cut
+    /// off. The renderer paints this many; the viewport counts only those shown
+    /// in full.
     /// </summary>
     public int VisibleLineCapacity =>
         Bounds.Height <= 0 ? 0 : Math.Max(1, (int)Math.Ceiling(Bounds.Height / LineHeight));
@@ -111,6 +112,7 @@ public sealed partial class StandardCodeEditor : UiCodeEditor, IStandardThemedCo
         ArgumentNullException.ThrowIfNull(tokens);
         Palette = StandardCodeEditorPalette.FromTokens(tokens);
         _scrollbars.ApplyPaint(tokens.ScrollbarTrack, tokens.ScrollbarThumb);
+        Invalidate(UiInvalidationKind.Render);
     }
 
     protected override BSize MeasureCore(BSize availableSize)
@@ -146,13 +148,12 @@ public sealed partial class StandardCodeEditor : UiCodeEditor, IStandardThemedCo
                 GutterWidth + 4 + ((_widestColumns + 1) * _characterAdvance),
                 Snapshot.LineCount * _lineHeight));
 
-        // The viewport follows the arranged height so the renderer and the
-        // caret-visibility logic agree on what "on screen" means. The bar takes
-        // width and no height, so the count of lines that fit is unchanged by
-        // it — which is the whole reason a vertical bar is cheap to add here.
-        int capacity = VisibleLineCapacity;
-        if (Viewport.VisibleLineCount != capacity)
-            Viewport = Viewport with { VisibleLineCount = capacity };
+        // The viewport counts the lines that are shown in full. The caret stays
+        // within them, so its line is never cut off by the bottom edge, nor
+        // covered by the horizontal bar along it.
+        int lines = Bounds.Height <= 0 ? 0 : Math.Max(1, (int)(ContentBounds.Height / _lineHeight));
+        if (Viewport.VisibleLineCount != lines)
+            Viewport = Viewport with { VisibleLineCount = lines };
     }
 
     /// <summary>Where the text goes: the control's bounds, less whichever bars are showing.</summary>
