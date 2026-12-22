@@ -1,16 +1,13 @@
 using Broiler.Graphics.Geometry;
 using Broiler.Graphics.RenderList;
-using Broiler.Input;
 using Broiler.Input.Keyboard;
-using Broiler.Input.Text;
 using Broiler.UI.CodeEditor;
 using Broiler.UI.CodeEditor.Standard;
 
 namespace Broiler.UI.Standard.Tests;
 
 /// <summary>
-/// Hosts name and number the same key differently, and the code editor has to know it from all of them. The
-/// names and codes here are the ones the hosts really send.
+/// The code editor knows its keys however a host names and numbers them, see <see cref="HostKeys"/>.
 /// </summary>
 /// <remarks>
 /// The editor's state is written as its text with "/" for a line break and the selection in brackets. Every test
@@ -20,21 +17,6 @@ namespace Broiler.UI.Standard.Tests;
 public sealed class CodeEditorKeyTests
 {
     private const string Start = "one/t[]wo/three";
-
-    private static readonly string[] Hosts =
-    [
-        "Broiler.Input.Keyboard.Windows", "StandardLegacyGraphicsInputAdapter", "Broiler.Hosting.Linux",
-        "Broiler.Input.Keyboard.Linux", "Broiler.Code on Linux", "Broiler.Hosting.Android", "a browser",
-    ];
-
-    // What Windows, Linux and Android number the key.
-    private static readonly Dictionary<string, (int Windows, int Linux, int Android)> Codes = new()
-    {
-        ["Left"] = (37, 105, 21), ["Right"] = (39, 106, 22), ["Up"] = (38, 103, 19), ["Down"] = (40, 108, 20),
-        ["Home"] = (36, 102, 122), ["End"] = (35, 107, 123), ["PageUp"] = (33, 104, 92), ["PageDown"] = (34, 109, 93),
-        ["Backspace"] = (8, 14, 67), ["Delete"] = (46, 111, 112), ["Enter"] = (13, 28, 66), ["Tab"] = (9, 15, 61),
-        ["A"] = (65, 30, 29), ["C"] = (67, 46, 31), ["V"] = (86, 47, 50), ["X"] = (88, 45, 52), ["Y"] = (89, 21, 53), ["Z"] = (90, 44, 54),
-    };
 
     [Theory]
     [InlineData("Left", "one/[]two/three")]
@@ -61,46 +43,33 @@ public sealed class CodeEditorKeyTests
     [InlineData("Delete Ctrl+Z Ctrl+Shift+Z", "one/t[]o/three")]
     public void A_Key_Does_The_Same_On_Every_Host(string presses, string expected)
     {
-        foreach (string host in Hosts)
+        foreach (string host in HostKeys.Hosts)
         {
             using UiSession session = Open(out StandardCodeEditor editor);
             foreach (string press in presses.Split(' '))
-            {
-                string[] parts = press.Split('+');
-                KeyboardModifierState modifiers = (parts.Contains("Ctrl") ? KeyboardModifierState.Control : KeyboardModifierState.None) |
-                    (parts.Contains("Shift") ? KeyboardModifierState.Shift : KeyboardModifierState.None);
-                (string name, int code) = Sent(host, parts[^1], modifiers);
-                Assert.True(Press(editor, name, code, modifiers), $"{host}: {press} was not taken.");
-            }
+                Assert.True(editor.DispatchInput(HostKeys.Press(host, press)), $"{host}: {press} was not taken.");
 
             Assert.Equal($"{host}: {expected}", $"{host}: {State(editor)}");
         }
     }
 
     [Theory]
-    [InlineData("Quote", 40)] // Linux; 40 is the down arrow on Windows
-    [InlineData("Semicolon", 39)] // Linux; the right arrow
-    [InlineData("Equal", 13)] // Linux; Enter
-    [InlineData("C", 46)] // Linux, as Broiler.Code names it; Delete
-    [InlineData("7", 8)] // the same; Backspace
-    [InlineData("KeyL", 40)] // Android; the down arrow
-    [InlineData("KeyR", 46)] // Android; Delete
-    [InlineData("Digit1", 8)] // Android; Backspace
+    [MemberData(nameof(HostKeys.SharedCodes), MemberType = typeof(HostKeys))]
     public void A_Key_Is_Not_Taken_For_The_One_That_Has_Its_Code_On_Windows(string name, int code)
     {
         using UiSession session = Open(out StandardCodeEditor editor);
 
-        Assert.False(Press(editor, name, code));
+        Assert.False(editor.DispatchInput(HostKeys.Key(name, code)));
         Assert.Equal(Start, State(editor));
     }
 
     [Fact]
     public void A_Shortcut_Works_Where_The_Key_Types_Another_Alphabet()
     {
-        // A browser names a key after the character it types: the C key of a Russian keyboard is a Cyrillic letter.
+        // A browser names a key after the character it types, and the A key of a Russian keyboard types a Cyrillic letter.
         using UiSession session = Open(out StandardCodeEditor editor);
 
-        Assert.True(Press(editor, "\u0444", 65, KeyboardModifierState.Control));
+        Assert.True(editor.DispatchInput(HostKeys.Key("\u0444", 65, KeyboardModifierState.Control)));
         Assert.Equal("[one/two/three]", State(editor));
     }
 
@@ -113,8 +82,8 @@ public sealed class CodeEditorKeyTests
         // Windows reports AltGr as Ctrl+Alt. On a Polish keyboard AltGr+A is an a with an ogonek.
         using UiSession session = Open(out StandardCodeEditor editor);
 
-        Assert.False(Press(editor, name, code, KeyboardModifierState.Control | KeyboardModifierState.Alt));
-        Assert.True(Type(editor, "\u0105"));
+        Assert.False(editor.DispatchInput(HostKeys.Key(name, code, KeyboardModifierState.Control | KeyboardModifierState.Alt)));
+        Assert.True(editor.DispatchInput(HostKeys.Text("\u0105")));
         Assert.Equal("one/t\u0105[]wo/three", State(editor));
     }
 
@@ -127,8 +96,8 @@ public sealed class CodeEditorKeyTests
         using UiSession session = Open(out StandardCodeEditor editor, modifiers == KeyboardModifierState.Shift ? "    one\n    two\nthree" : "one\ntwo\nthree");
         editor.Selection = new CodeSelection(0, editor.Snapshot.GetLineStart(1) + editor.Snapshot.GetLineLength(1) - 2);
 
-        Assert.True(Press(editor, "Tab", 9, modifiers));
-        Assert.False(Type(editor, "\t"));
+        Assert.True(editor.DispatchInput(HostKeys.Key("Tab", 9, modifiers)));
+        Assert.False(editor.DispatchInput(HostKeys.Text("\t")));
 
         editor.Selection = CodeSelection.Caret(editor.Snapshot.GetLineStart(1) + editor.Snapshot.GetLineLength(1) - 2);
         Assert.Equal(expected, State(editor));
@@ -141,7 +110,7 @@ public sealed class CodeEditorKeyTests
     {
         using UiSession session = Open(out StandardCodeEditor editor);
 
-        Assert.False(Press(editor, "Tab", 9, modifiers));
+        Assert.False(editor.DispatchInput(HostKeys.Key("Tab", 9, modifiers)));
         Assert.Equal(Start, State(editor));
     }
 
@@ -154,34 +123,6 @@ public sealed class CodeEditorKeyTests
         editor.Selection = CodeSelection.Caret(5);
         return session;
     }
-
-    /// <summary>The name and the code that a host sends for a key.</summary>
-    private static (string Name, int Code) Sent(string host, string key, KeyboardModifierState modifiers)
-    {
-        (int windows, int linux, int android) = Codes[key];
-        string full = key.Length == 1 ? "Key" + key : key is "Left" or "Right" or "Up" or "Down" ? "Arrow" + key : key;
-        return host switch
-        {
-            "Broiler.Input.Keyboard.Windows" => (full, windows),
-            "StandardLegacyGraphicsInputAdapter" => ($"VirtualKey:{windows}", windows),
-            "Broiler.Hosting.Linux" => (key, windows),
-            "Broiler.Input.Keyboard.Linux" => (full, linux),
-            "Broiler.Code on Linux" => (key.Length == 1 ? key : full, linux),
-            "Broiler.Hosting.Android" => (full, android),
-            "a browser" => (key.Length == 1 && !modifiers.HasFlag(KeyboardModifierState.Shift) ? key.ToLowerInvariant() : key, windows),
-            _ => throw new ArgumentOutOfRangeException(nameof(host), host, null),
-        };
-    }
-
-    private static bool Press(StandardCodeEditor editor, string name, int code, KeyboardModifierState modifiers = KeyboardModifierState.None) =>
-        editor.DispatchInput(UiInputEvent.FromKeyboardKey(new KeyboardKeyEvent(
-            Header(), KeyboardKey.FromName(name), KeyboardKeyTransition.Down, modifiers, code, 0, 1, false, false, Source: InputEventSource.Synthetic)));
-
-    private static bool Type(StandardCodeEditor editor, string text) =>
-        editor.DispatchInput(UiInputEvent.FromTextInput(new TextInputEvent(Header(), text, InputEventSource.Synthetic)));
-
-    private static InputEventHeader Header() =>
-        new(InputDeviceId.FromOpaqueValue("keyboard"), new InputTimestamp(1, TimeSpan.TicksPerSecond, "code-editor"), 1);
 
     private static string State(StandardCodeEditor editor)
     {

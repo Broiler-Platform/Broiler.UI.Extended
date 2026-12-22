@@ -233,34 +233,34 @@ public sealed partial class StandardRichEdit
         if (input.KeyTransition != KeyboardKeyTransition.Down)
             return true;
 
-        if (IsKey(input, BVirtualKey.Escape, "Escape"))
+        if (input.IsKey(BVirtualKey.Escape, "Escape"))
         {
             CloseContextMenu();
             return true;
         }
-        if (IsKey(input, BVirtualKey.Down, "Down"))
+        if (input.IsKey(BVirtualKey.Down, "Down"))
         {
             MoveContextMenuHighlight(1);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Up, "Up"))
+        if (input.IsKey(BVirtualKey.Up, "Up"))
         {
             MoveContextMenuHighlight(-1);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Home, "Home"))
+        if (input.IsKey(BVirtualKey.Home, "Home"))
         {
             _contextMenuHighlightedIndex = -1;
             MoveContextMenuHighlight(1);
             return true;
         }
-        if (IsKey(input, BVirtualKey.End, "End"))
+        if (input.IsKey(BVirtualKey.End, "End"))
         {
             _contextMenuHighlightedIndex = -1;
             MoveContextMenuHighlight(-1);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Enter, "Enter") || IsKey(input, BVirtualKey.Space, "Space"))
+        if (input.IsKey(BVirtualKey.Enter, "Enter") || input.IsKey(BVirtualKey.Space, "Space"))
         {
             InvokeHighlightedContextMenuCommand();
             return true;
@@ -520,8 +520,8 @@ public sealed partial class StandardRichEdit
     /// <summary>Whether this input requests the keyboard context menu.</summary>
     public static bool IsContextMenuRequest(UiInputEvent input) =>
         input.Kind == UiInputEventKind.KeyboardKey && input.KeyTransition == KeyboardKeyTransition.Down &&
-        (IsKey(input, 0x5D, "ContextMenu") ||
+        (input.IsKey(0x5D, "ContextMenu") ||
          string.Equals(input.KeyName, "Apps", StringComparison.OrdinalIgnoreCase) ||
          ((input.KeyModifiers & (KeyboardModifierState.Shift | KeyboardModifierState.LeftShift | KeyboardModifierState.RightShift)) != 0 &&
-          IsKey(input, 0x79, "F10")));
+          input.IsKey(0x79, "F10")));
 }
