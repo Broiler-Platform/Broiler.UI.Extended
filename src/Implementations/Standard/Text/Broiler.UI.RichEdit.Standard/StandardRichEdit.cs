@@ -41,6 +41,9 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
     private double _zoom = 1;
     private string _compositionText = string.Empty;
 
+    // What moves the text can change the size of the editor: without a vertical scrollbar it is as tall as its text.
+    private const UiInvalidationKind TextMoves = UiInvalidationKind.Measure | UiInvalidationKind.Arrange | UiInvalidationKind.Render;
+
     public StandardRichEdit()
     {
         _images = new RichEditImageCache(() => Session?.Host as IUiImageHost);
@@ -53,13 +56,8 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
     {
         // Follow the theme's body font, including a text-scaled theme, unless the application set its own.
         BFontStyle themeFont = StandardThemeFonts.For(theme, StandardTextStyle.Body);
-        BFontStyle followed = StandardThemeFonts.Follow(Font, _themeFont, themeFont);
+        Font = StandardThemeFonts.Follow(Font, _themeFont, themeFont);
         _themeFont = themeFont;
-        if (followed != Font)
-        {
-            Font = followed;
-            Invalidate(UiInvalidationKind.Measure | UiInvalidationKind.Arrange | UiInvalidationKind.Render);
-        }
         Background = theme.Surface;
         Foreground = theme.Text;
         PlaceholderForeground = theme.TextDisabled;
@@ -76,47 +74,43 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
         ContextMenuForeground = theme.Text;
         ContextMenuDisabledForeground = theme.TextDisabled;
         ContextMenuHighlight = theme.AccentSoft;
-        _contextMenuHighlightForeground = selectionText;
+        SetAndInvalidate(ref _contextMenuHighlightForeground, selectionText, UiInvalidationKind.Render);
         ContextMenuBorderColor = theme.Border;
         // The translucent bars stay unless the theme gives scrollbars colors of their own, as high contrast does; a
         // color the application set is kept.
-        bool barsHideContent = ScrollbarsHideContent;
         (BColor track, BColor thumb) = StandardControlPaint.ScrollbarColors(theme, OwnScrollbarTrack, OwnScrollbarThumb);
         if (ScrollbarTrack == _themeScrollbars.Track)
             ScrollbarTrack = track;
         if (ScrollbarThumb == _themeScrollbars.Thumb)
             ScrollbarThumb = thumb;
         _themeScrollbars = (track, thumb);
-        // Opaque bars move beside the text, which then wraps narrower, and a box sized to its text grows by them.
-        if (ScrollbarsHideContent != barsHideContent)
-            Invalidate(UiInvalidationKind.Measure | UiInvalidationKind.Arrange | UiInvalidationKind.Render);
     }
 
-    public BColor Background { get; set; } = StandardControlPaint.Surface;
+    public BColor Background { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Surface;
 
-    public BColor Foreground { get; set; } = StandardControlPaint.Text;
+    public BColor Foreground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Text;
 
-    public BColor PlaceholderForeground { get; set; } = StandardControlPaint.TextDisabled;
+    public BColor PlaceholderForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.TextDisabled;
 
-    public BColor BorderColor { get; set; } = StandardControlPaint.Border;
+    public BColor BorderColor { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Border;
 
-    public BColor FocusRing { get; set; } = StandardControlPaint.Focus;
+    public BColor FocusRing { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.Focus;
 
     /// <summary>
     /// How thick the border is while the editor does not have focus. The default keeps the hairline
     /// every other Standard control draws; an editor that wants to read as paper rather than as a
     /// form field is the reason this is settable at all.
     /// </summary>
-    public double BorderThickness { get; set; } = 1;
+    public double BorderThickness { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 1;
 
     /// <summary>
     /// How thick the border is while the editor has focus. Wider than
     /// <see cref="BorderThickness"/> is what makes the ring read as focus rather than as a colour
     /// change, but a host that wants a quieter frame can set the two equal.
     /// </summary>
-    public double FocusRingThickness { get; set; } = 2;
+    public double FocusRingThickness { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 2;
 
-    public BColor SelectionBackground { get; set; } = BColor.FromArgb(0xFF, 0xC7, 0xDD, 0xFA);
+    public BColor SelectionBackground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = BColor.FromArgb(0xFF, 0xC7, 0xDD, 0xFA);
 
     /// <summary>
     /// The color of selected text, drawn on <see cref="SelectionBackground"/>, or <c>null</c> (the default)
@@ -126,11 +120,11 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
     /// theme's <see cref="StandardThemeTokens.SelectionText"/> when that differs from the theme's text color,
     /// and otherwise to <c>null</c>.
     /// </summary>
-    public BColor? SelectionForeground { get; set; }
+    public BColor? SelectionForeground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); }
 
-    public BColor SecondarySelectionBackground { get; set; } = BColor.FromArgb(0xFF, 0xFF, 0xF0, 0xB3);
+    public BColor SecondarySelectionBackground { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = BColor.FromArgb(0xFF, 0xFF, 0xF0, 0xB3);
 
-    public BColor CaretColor { get; set; } = BColor.Black;
+    public BColor CaretColor { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = BColor.Black;
 
     // The translucent bars the editor has always drawn, kept while the theme says nothing about scrollbars.
     private static readonly BColor OwnScrollbarTrack = BColor.FromArgb(0x33, 0x94, 0xA3, 0xB8);
@@ -155,20 +149,20 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
     /// <see cref="ScrollbarThickness"/> for it beside the text column instead, whether or not the bar shows, and
     /// the text wraps to the narrower column. A horizontal bar likewise keeps a strip below the text.
     /// </remarks>
-    public BColor ScrollbarTrack { get; set; } = PaletteScrollbars.Track;
+    public BColor ScrollbarTrack { get; set => SetAndInvalidate(ref field, value, TextMoves); } = PaletteScrollbars.Track;
 
     /// <summary>
     /// The thumb of the scrollbars. A translucent gray until a theme gives scrollbars colors of their own; then
     /// <see cref="StandardThemeTokens.ScrollbarThumb"/>. A color set here is kept by <see cref="ApplyTheme"/>.
     /// An opaque thumb is drawn beside the text, as an opaque <see cref="ScrollbarTrack"/> is.
     /// </summary>
-    public BColor ScrollbarThumb { get; set; } = PaletteScrollbars.Thumb;
+    public BColor ScrollbarThumb { get; set => SetAndInvalidate(ref field, value, TextMoves); } = PaletteScrollbars.Thumb;
 
-    public double ScrollbarThickness { get; set; } = 12;
+    public double ScrollbarThickness { get; set => SetAndInvalidate(ref field, value, TextMoves); } = 12;
 
-    public double MinimumScrollbarThumbLength { get; set; } = 18;
+    public double MinimumScrollbarThumbLength { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = 18;
 
-    public BFontStyle Font { get; set; } = StandardControlPaint.Theme.FontBody;
+    public BFontStyle Font { get; set => SetAndInvalidate(ref field, value, TextMoves); } = StandardControlPaint.Theme.FontBody;
     private bool _showHiddenText = true;
 
 #if BROILER_SHARED_PARAGRAPH_COMPOSITION
@@ -247,16 +241,16 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
 
             _scroller.ScaleOffset(zoom / _zoom);
             _zoom = zoom;
-            Invalidate(UiInvalidationKind.Arrange | UiInvalidationKind.Render);
+            Invalidate(TextMoves);
         }
     }
 
-    public double PaddingX { get; set; } = 8;
+    public double PaddingX { get; set => SetAndInvalidate(ref field, value, TextMoves); } = 8;
 
     /// <summary>The desk the sheet lies on, so the paper reads as paper.</summary>
-    public BColor PageSurround { get; set; } = BColor.FromArgb(0xFF, 0xE8, 0xEA, 0xEE);
+    public BColor PageSurround { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = BColor.FromArgb(0xFF, 0xE8, 0xEA, 0xEE);
 
-    public double PaddingY { get; set; } = 6;
+    public double PaddingY { get; set => SetAndInvalidate(ref field, value, TextMoves); } = 6;
 
     /// <summary>
     /// The width of one indent level, and the smallest gutter a list marker is
@@ -282,7 +276,7 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
         set => SetLayoutSpacing(ref _tabStopWidth, value);
     }
 
-    public double CornerRadius { get; set; } = StandardControlPaint.ControlRadius;
+    public double CornerRadius { get; set => SetAndInvalidate(ref field, value, UiInvalidationKind.Render); } = StandardControlPaint.ControlRadius;
 
     public double VerticalScrollOffset => _scroller.Offset;
 
@@ -619,7 +613,7 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
             return;
         field = value;
         _layout.Invalidate();
-        Invalidate(UiInvalidationKind.Arrange | UiInvalidationKind.Render | UiInvalidationKind.Semantic);
+        Invalidate(TextMoves | UiInvalidationKind.Semantic);
     }
 
     private RichTextPosition PositionFromPoint(BPoint point)

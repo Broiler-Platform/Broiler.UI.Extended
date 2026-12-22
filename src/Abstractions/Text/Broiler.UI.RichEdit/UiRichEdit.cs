@@ -200,7 +200,7 @@ public abstract class UiRichEdit : UiElement, IUiScrollable
                 return;
 
             _verticalScrollPolicy = value;
-            Invalidate(UiInvalidationKind.Arrange | UiInvalidationKind.Render);
+            Invalidate(UiInvalidationKind.Measure | UiInvalidationKind.Arrange | UiInvalidationKind.Render);
         }
     }
 
@@ -214,7 +214,7 @@ public abstract class UiRichEdit : UiElement, IUiScrollable
                 return;
 
             _horizontalScrollPolicy = value;
-            Invalidate(UiInvalidationKind.Arrange | UiInvalidationKind.Render);
+            Invalidate(UiInvalidationKind.Measure | UiInvalidationKind.Arrange | UiInvalidationKind.Render);
         }
     }
 
