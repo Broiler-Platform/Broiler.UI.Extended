@@ -31,6 +31,7 @@ internal readonly record struct RichEditPalette(
 /// Everything one frame of a rich edit's document depends on besides its layout:
 /// what is shown, where, in which colours, and what the user is doing to it.
 /// </summary>
+/// <param name="Theme">The theme of the control's session, for what the palette does not name.</param>
 /// <param name="CompositionStyle">
 /// The style the composition will take when committed. Only read while
 /// <paramref name="IsFocused"/> and composing, and only worth computing then.
@@ -39,6 +40,7 @@ internal readonly record struct RichEditPaintFrame(
     RichTextDocument Document,
     RichEditViewport View,
     RichEditPalette Palette,
+    StandardThemeTokens Theme,
     bool IsEnabled,
     bool IsFocused,
     RichTextRange Selection,
@@ -132,10 +134,10 @@ internal sealed class RichEditPainter
         if (frame.View.Page is not PageGeometry page)
             return;
 
-        renderList.FillRect(inner, frame.IsEnabled ? frame.Palette.PageSurround : StandardControlPaint.SurfaceDisabled);
+        renderList.FillRect(inner, frame.IsEnabled ? frame.Palette.PageSurround : frame.Theme.SurfaceDisabled);
 
         BRect sheet = frame.View.Sheet(page, _layout.ContentHeight);
-        renderList.FillRect(sheet, frame.IsEnabled ? frame.Palette.Background : StandardControlPaint.SurfaceDisabled);
+        renderList.FillRect(sheet, frame.IsEnabled ? frame.Palette.Background : frame.Theme.SurfaceDisabled);
         renderList.StrokeRect(sheet, frame.Palette.BorderColor, 1);
     }
 
@@ -339,7 +341,7 @@ internal sealed class RichEditPainter
                 renderList,
                 bounds,
                 frame.IsEnabled ? frame.Palette.Foreground : frame.Palette.PlaceholderForeground,
-                StandardControlPaint.ControlRadius,
+                frame.Theme.ControlRadius,
                 1);
             return;
         }
@@ -756,7 +758,7 @@ internal sealed class RichEditPainter
             return;
         }
 
-        StandardControlPaint.StrokeRounded(renderList, destination, color, StandardControlPaint.ControlRadius, 1);
+        StandardControlPaint.StrokeRounded(renderList, destination, color, frame.Theme.ControlRadius, 1);
     }
 
     private static void DrawDecorations(BRenderList renderList, LineSegment segment, double y, double lineHeight, BColor color)

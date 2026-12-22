@@ -201,7 +201,7 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
         StandardControlPaint.FillRounded(
             list,
             Bounds,
-            IsEnabled ? Background : StandardControlPaint.SurfaceDisabled,
+            IsEnabled ? Background : StandardControlPaint.GetTheme(this).SurfaceDisabled,
             CornerRadius);
         StandardControlPaint.StrokeRounded(
             list,
@@ -418,7 +418,7 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
 
     private BColor TokenColor(FormatCodeToken token) => token.Kind switch
     {
-        FormatCodeTokenKind.Text => IsEnabled ? Foreground : StandardControlPaint.TextDisabled,
+        FormatCodeTokenKind.Text => IsEnabled ? Foreground : StandardControlPaint.GetTheme(this).TextDisabled,
         FormatCodeTokenKind.InlineCode => InlineCodeForeground,
         FormatCodeTokenKind.ParagraphCode => ParagraphCodeForeground,
         FormatCodeTokenKind.StructureCode => StructureCodeForeground,

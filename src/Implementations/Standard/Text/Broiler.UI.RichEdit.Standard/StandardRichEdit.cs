@@ -378,10 +378,11 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
         // Layout first: it can move the scroll offset, which the viewport reads.
         EnsureLayout();
         BRenderList renderList = context.RenderList;
+        StandardThemeTokens theme = StandardControlPaint.GetTheme(this);
         RichEditViewport view = View;
         bool focused = Session?.FocusedElement == this;
 
-        StandardControlPaint.FillRounded(renderList, Bounds, IsEnabled ? Background : StandardControlPaint.SurfaceDisabled, CornerRadius);
+        StandardControlPaint.FillRounded(renderList, Bounds, IsEnabled ? Background : theme.SurfaceDisabled, CornerRadius);
         StandardControlPaint.StrokeRounded(
             renderList,
             Bounds,
@@ -403,6 +404,7 @@ public sealed partial class StandardRichEdit : UiRichEdit, IStandardThemedContro
                 CaretColor,
                 PageSurround,
                 SelectionForeground),
+            theme,
             IsEnabled,
             focused,
             Selection,

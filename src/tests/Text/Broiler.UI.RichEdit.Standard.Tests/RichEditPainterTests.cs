@@ -3,6 +3,7 @@ using Broiler.Graphics.Color;
 using Broiler.Graphics.Geometry;
 using Broiler.Graphics.RenderList;
 using Broiler.Graphics.Text;
+using Broiler.UI.Standard;
 
 namespace Broiler.UI.RichEdit.Standard.Tests;
 
@@ -45,7 +46,7 @@ public sealed class RichEditPainterTests
     {
         var list = new BRenderList(0);
         new RichEditPainter(layout, new RichEditImageCache(() => null)).Paint(list, new RichEditPaintFrame(
-            document, View, Palette, enabled, focused, selection, null, placeholder, composition, InlineStyle.Default));
+            document, View, Palette, StandardThemeTokens.Light, enabled, focused, selection, null, placeholder, composition, InlineStyle.Default));
         return list;
     }
 
