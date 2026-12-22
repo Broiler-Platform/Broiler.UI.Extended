@@ -277,15 +277,18 @@ public sealed partial class StandardCodeEditor
     /// a code, "VirtualKey:67", and a browser the character the key types.
     /// </summary>
     /// <remarks>
-    /// The code counts only where the name does not say which key it is; there
-    /// it is a Windows one. Elsewhere it can be the platform's own, and 40, the
-    /// down arrow on Windows, is the apostrophe on Linux and L on Android.
+    /// The code counts only where the name does not tell the key: where it is
+    /// made from the code, or is a character other than a letter or digit. It
+    /// is a Windows code there. Elsewhere it can be the platform's own: 46,
+    /// Delete on Windows, is C on Linux, and Broiler.Code sends it with "C".
     /// </remarks>
     private static string KeyName(UiInputEvent input)
     {
         string name = input.KeyName ?? string.Empty;
+        if (name.Length == 1 && char.IsAsciiLetterOrDigit(name[0]))
+            return name.ToUpperInvariant();
         if (name.Length <= 1 || name.StartsWith("VirtualKey:", StringComparison.Ordinal))
-            return NameOfVirtualKey(input.NativeKeyCode) ?? name.ToUpperInvariant();
+            return NameOfVirtualKey(input.NativeKeyCode) ?? name;
         if (name.Length == 4 && name.StartsWith("Key", StringComparison.Ordinal))
             return name[3..];
 

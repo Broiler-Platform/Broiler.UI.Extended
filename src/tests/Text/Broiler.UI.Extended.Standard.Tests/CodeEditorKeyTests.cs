@@ -24,7 +24,7 @@ public sealed class CodeEditorKeyTests
     private static readonly string[] Hosts =
     [
         "Broiler.Input.Keyboard.Windows", "StandardLegacyGraphicsInputAdapter", "Broiler.Hosting.Linux",
-        "Broiler.Input.Keyboard.Linux", "Broiler.Hosting.Android", "a browser",
+        "Broiler.Input.Keyboard.Linux", "Broiler.Code on Linux", "Broiler.Hosting.Android", "a browser",
     ];
 
     // What Windows, Linux and Android number the key.
@@ -81,6 +81,8 @@ public sealed class CodeEditorKeyTests
     [InlineData("Quote", 40)] // Linux; 40 is the down arrow on Windows
     [InlineData("Semicolon", 39)] // Linux; the right arrow
     [InlineData("Equal", 13)] // Linux; Enter
+    [InlineData("C", 46)] // Linux, as Broiler.Code names it; Delete
+    [InlineData("7", 8)] // the same; Backspace
     [InlineData("KeyL", 40)] // Android; the down arrow
     [InlineData("KeyR", 46)] // Android; Delete
     [InlineData("Digit1", 8)] // Android; Backspace
@@ -164,6 +166,7 @@ public sealed class CodeEditorKeyTests
             "StandardLegacyGraphicsInputAdapter" => ($"VirtualKey:{windows}", windows),
             "Broiler.Hosting.Linux" => (key, windows),
             "Broiler.Input.Keyboard.Linux" => (full, linux),
+            "Broiler.Code on Linux" => (key.Length == 1 ? key : full, linux),
             "Broiler.Hosting.Android" => (full, android),
             "a browser" => (key.Length == 1 && !modifiers.HasFlag(KeyboardModifierState.Shift) ? key.ToLowerInvariant() : key, windows),
             _ => throw new ArgumentOutOfRangeException(nameof(host), host, null),
