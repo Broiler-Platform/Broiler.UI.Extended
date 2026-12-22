@@ -32,6 +32,7 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
     private double _contentHeight;
     private double _scrollX;
     private double _scrollY;
+    private bool _showCaretOnceSized;
     private bool _isSelecting;
     private ScrollbarAxis _dragAxis;
     private double _scrollbarDragOffset;
@@ -195,6 +196,8 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
 
     protected override void RenderCore(UiRenderContext context)
     {
+        if (_showCaretOnceSized)
+            EnsureCaretVisible();
         EnsureLayout();
         bool focused = Session?.FocusedElement == this;
         BRenderList list = context.RenderList;
@@ -721,8 +724,16 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
         return offset;
     }
 
+    /// <summary>
+    /// Scrolls no further than it takes to show the caret. A view that has no size yet, because it is new or hidden,
+    /// cannot tell how far that is, so it does this once it has one.
+    /// </summary>
     private void EnsureCaretVisible()
     {
+        _showCaretOnceSized = ViewportWidth <= 0 || ViewportHeight <= 0;
+        if (_showCaretOnceSized)
+            return;
+
         EnsureLayout();
         VisualLine line = LineForOffset(CaretOffset);
         if (line.Top < _scrollY)
@@ -740,14 +751,21 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
     private void EnsureLayout()
     {
         double width = ViewportWidth;
-        if (ReferenceEquals(_layoutProjection, Projection) &&
-            Equals(_layoutFont, Font) &&
-            _layoutWrapping == Wrapping &&
-            _layoutWidth == width)
+        if (!ReferenceEquals(_layoutProjection, Projection) ||
+            !Equals(_layoutFont, Font) ||
+            _layoutWrapping != Wrapping ||
+            _layoutWidth != width)
         {
-            return;
+            LayOutLines(width);
         }
 
+        // Also for the same lines: a view that has grown shows more of them, so it scrolls less far.
+        _scrollX = ClampHorizontalScroll(_scrollX);
+        _scrollY = ClampVerticalScroll(_scrollY);
+    }
+
+    private void LayOutLines(double width)
+    {
         _lines.Clear();
         _characterAdvance = Math.Max(1, BTextMeasurer.MeasureAdvance("M", Font));
         _lineHeight = Math.Max(1, BTextMeasurer.GetLineHeight(Font));
@@ -803,8 +821,6 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
         _layoutFont = Font;
         _layoutWrapping = Wrapping;
         _layoutWidth = width;
-        _scrollX = ClampHorizontalScroll(_scrollX);
-        _scrollY = ClampVerticalScroll(_scrollY);
     }
 
     private void AddLine(int start, int end, ref double top)
