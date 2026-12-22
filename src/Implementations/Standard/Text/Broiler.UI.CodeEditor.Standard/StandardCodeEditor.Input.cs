@@ -1,6 +1,7 @@
 using System;
 using Broiler.Graphics;
 using Broiler.Graphics.Geometry;
+using Broiler.Graphics.Windowing;
 using Broiler.Input.Keyboard;
 using Broiler.Input.Mouse;
 using Broiler.Input.Text;
@@ -210,8 +211,13 @@ public sealed partial class StandardCodeEditor
 
         bool shift = input.KeyModifiers.HasFlag(KeyboardModifierState.Shift);
         bool control = input.KeyModifiers.HasFlag(KeyboardModifierState.Control);
+        bool alt = input.KeyModifiers.HasFlag(KeyboardModifierState.Alt);
 
-        switch (input.KeyName)
+        // AltGr arrives as Ctrl+Alt on Windows and types characters, so it is
+        // no shortcut: on a Polish keyboard AltGr+A is a letter.
+        bool shortcut = control && !alt;
+
+        switch (KeyName(input))
         {
             case "ArrowLeft":
                 MoveCaret(control ? CodeCaretMovement.WordLeft : CodeCaretMovement.Left, shift);
@@ -243,29 +249,75 @@ public sealed partial class StandardCodeEditor
                 return DeleteForward();
             case "Enter":
                 return InsertNewLine();
-            case "Tab":
+            // Ctrl+Tab and Alt+Tab belong to the application and the desktop.
+            case "Tab" when !control && !alt:
                 return shift ? Outdent() : Indent();
-            case "A" when control:
+            case "A" when shortcut:
                 SelectAll();
                 return true;
-            case "Z" when control:
+            case "Z" when shortcut:
                 return shift ? Redo() : Undo();
-            case "Y" when control:
+            case "Y" when shortcut:
                 return Redo();
-            case "C" when control:
+            case "C" when shortcut:
                 return Copy();
-            case "X" when control:
+            case "X" when shortcut:
                 return Cut();
-            case "V" when control:
+            case "V" when shortcut:
                 return Paste();
             default:
                 return false;
         }
     }
 
+    /// <summary>
+    /// The pressed key under the name <see cref="OnKey"/> has for it. The
+    /// Windows and Android input packages send "KeyC" and "ArrowDown",
+    /// Broiler.Hosting.Linux "C" and "Down", the adapter for Win32 windows only
+    /// a code, "VirtualKey:67", and a browser the character the key types.
+    /// </summary>
+    /// <remarks>
+    /// The code counts only where the name does not say which key it is; there
+    /// it is a Windows one. Elsewhere it can be the platform's own, and 40, the
+    /// down arrow on Windows, is the apostrophe on Linux and L on Android.
+    /// </remarks>
+    private static string KeyName(UiInputEvent input)
+    {
+        string name = input.KeyName ?? string.Empty;
+        if (name.Length <= 1 || name.StartsWith("VirtualKey:", StringComparison.Ordinal))
+            return NameOfVirtualKey(input.NativeKeyCode) ?? name.ToUpperInvariant();
+        if (name.Length == 4 && name.StartsWith("Key", StringComparison.Ordinal))
+            return name[3..];
+
+        return name is "Left" or "Right" or "Up" or "Down" ? "Arrow" + name : name;
+    }
+
+    private static string? NameOfVirtualKey(int code) => code switch
+    {
+        BVirtualKey.Back => "Backspace",
+        BVirtualKey.Tab => "Tab",
+        BVirtualKey.Enter => "Enter",
+        BVirtualKey.PageUp => "PageUp",
+        BVirtualKey.PageDown => "PageDown",
+        BVirtualKey.End => "End",
+        BVirtualKey.Home => "Home",
+        BVirtualKey.Left => "ArrowLeft",
+        BVirtualKey.Up => "ArrowUp",
+        BVirtualKey.Right => "ArrowRight",
+        BVirtualKey.Down => "ArrowDown",
+        0x2E => "Delete",
+        >= 'A' and <= 'Z' => ((char)code).ToString(),
+        _ => null,
+    };
+
     private bool OnTextInput(UiInputEvent input)
     {
         if (string.IsNullOrEmpty(input.Text))
+            return false;
+
+        // Windows and Android send a pressed Tab as a key and again as text.
+        // OnKey has answered it, so typing it here would indent twice.
+        if (input.Text == "\t")
             return false;
 
         // Control characters other than tab arrive as key events; inserting
