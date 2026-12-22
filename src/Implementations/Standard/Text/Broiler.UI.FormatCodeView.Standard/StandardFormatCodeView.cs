@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Broiler.Documents.FormatCodes;
 using Broiler.Graphics;
 using Broiler.Graphics.Color;
@@ -516,94 +515,97 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
         bool control = input.KeyModifiers.HasFlag(KeyboardModifierState.Control);
         bool shift = input.KeyModifiers.HasFlag(KeyboardModifierState.Shift);
 
-        if (control && IsKey(input, BVirtualKey.A, "A"))
+        // AltGr arrives as Ctrl+Alt on Windows and types characters, so it is no shortcut.
+        bool shortcut = control && !input.KeyModifiers.HasFlag(KeyboardModifierState.Alt);
+
+        if (shortcut && input.IsKey(BVirtualKey.A, "A"))
         {
             SelectAll();
             EnsureCaretVisible();
             return true;
         }
-        if (control && IsKey(input, BVirtualKey.C, "C"))
+        if (shortcut && input.IsKey(BVirtualKey.C, "C"))
             return CopySelection();
-        if (control && IsKey(input, 0x58, "X"))
+        if (shortcut && input.IsKey(0x58, "X"))
             return CutSelection();
-        if (control && IsKey(input, 0x56, "V"))
+        if (shortcut && input.IsKey(0x56, "V"))
             return Paste();
-        if (control && IsKey(input, 0x5A, "Z"))
+        if (shortcut && input.IsKey(0x5A, "Z"))
         {
             RequestUndo();
             return true;
         }
-        if (control && IsKey(input, 0x59, "Y"))
+        if (shortcut && input.IsKey(0x59, "Y"))
         {
             RequestRedo();
             return true;
         }
-        if (control && IsKey(input, 0x46, "F"))
+        if (shortcut && input.IsKey(0x46, "F"))
         {
             RequestSearch();
             return true;
         }
-        if (IsKey(input, 0x72, "F3"))
+        if (input.IsKey(0x72, "F3"))
         {
             bool found = shift ? FindPrevious() : FindNext();
             if (found)
                 EnsureCaretVisible();
             return true;
         }
-        if (IsKey(input, BVirtualKey.Escape, "Escape"))
+        if (input.IsKey(BVirtualKey.Escape, "Escape"))
         {
             RequestExit();
             return true;
         }
-        if (IsKey(input, BVirtualKey.Enter, "Enter") || IsKey(input, BVirtualKey.Space, "Space"))
+        if (input.IsKey(BVirtualKey.Enter, "Enter") || input.IsKey(BVirtualKey.Space, "Space"))
         {
             ActivateAt(CaretOffset);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Back, "Backspace"))
+        if (input.IsKey(BVirtualKey.Back, "Backspace"))
             return DeleteProjected(backward: true);
-        if (IsKey(input, 0x2E, "Delete"))
+        if (input.IsKey(0x2E, "Delete"))
             return DeleteProjected(backward: false);
-        if (IsKey(input, BVirtualKey.Left, "Left"))
+        if (input.IsKey(BVirtualKey.Left, "Left"))
         {
             MoveCaret(control ? PreviousTokenBoundary(CaretOffset) : PreviousTextBoundary(CaretOffset), shift);
             EnsureCaretVisible();
             return true;
         }
-        if (IsKey(input, BVirtualKey.Right, "Right"))
+        if (input.IsKey(BVirtualKey.Right, "Right"))
         {
             MoveCaret(control ? NextTokenBoundary(CaretOffset) : NextTextBoundary(CaretOffset), shift);
             EnsureCaretVisible();
             return true;
         }
-        if (IsKey(input, BVirtualKey.Up, "Up"))
+        if (input.IsKey(BVirtualKey.Up, "Up"))
         {
             MoveVertical(-1, shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Down, "Down"))
+        if (input.IsKey(BVirtualKey.Down, "Down"))
         {
             MoveVertical(1, shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Home, "Home"))
+        if (input.IsKey(BVirtualKey.Home, "Home"))
         {
             MoveCaret(control ? 0 : LineForOffset(CaretOffset).Start, shift);
             EnsureCaretVisible();
             return true;
         }
-        if (IsKey(input, BVirtualKey.End, "End"))
+        if (input.IsKey(BVirtualKey.End, "End"))
         {
             MoveCaret(control ? Text.Length : LineForOffset(CaretOffset).End, shift);
             EnsureCaretVisible();
             return true;
         }
-        if (IsKey(input, BVirtualKey.PageUp, "PageUp"))
+        if (input.IsKey(BVirtualKey.PageUp, "PageUp"))
         {
             MovePage(-1, shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.PageDown, "PageDown"))
+        if (input.IsKey(BVirtualKey.PageDown, "PageDown"))
         {
             MovePage(1, shift);
             return true;
@@ -1041,11 +1043,6 @@ public sealed class StandardFormatCodeView : UiFormatCodeView, IStandardThemedCo
             ? new BRect(track.Left, start, track.Width, length)
             : new BRect(start, track.Top, length, track.Height);
     }
-
-    private static bool IsKey(UiInputEvent input, int nativeKeyCode, string name) =>
-        input.NativeKeyCode == nativeKeyCode ||
-        string.Equals(input.KeyName, name, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(input.KeyName, "VirtualKey:" + nativeKeyCode.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
     private static string SanitizeCommittedText(string text)
     {

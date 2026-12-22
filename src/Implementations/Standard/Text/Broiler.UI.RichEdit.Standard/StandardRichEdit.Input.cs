@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using Broiler.Documents.Model;
 using Broiler.Graphics;
 using Broiler.Graphics.Geometry;
@@ -247,25 +246,27 @@ public sealed partial class StandardRichEdit
             return false;
 
         bool control = input.KeyModifiers.HasFlag(KeyboardModifierState.Control);
+        bool alt = input.KeyModifiers.HasFlag(KeyboardModifierState.Alt);
         bool shift = input.KeyModifiers.HasFlag(KeyboardModifierState.Shift);
 
         if (IsContextMenuRequest(input))
             return OpenContextMenuAtCaret();
 
-        if (control && HandleControlChord(input))
+        // AltGr arrives as Ctrl+Alt on Windows and types characters, so it is
+        // no shortcut: on a Polish keyboard AltGr+A is a letter.
+        if (control && !alt && HandleControlChord(input))
             return true;
 
         // Ctrl+Tab and Alt+Tab belong to the application and the desktop, not to
         // the text, so only a plain or shifted Tab is the editor's to answer.
-        bool alt = input.KeyModifiers.HasFlag(KeyboardModifierState.Alt);
-        if (!control && !alt && IsKey(input, BVirtualKey.Tab, "Tab"))
+        if (!control && !alt && input.IsKey(BVirtualKey.Tab, "Tab"))
         {
             if (IsReadOnly)
                 return false;
             return HandleTab(shift);
         }
 
-        if (IsKey(input, BVirtualKey.Enter, "Enter"))
+        if (input.IsKey(BVirtualKey.Enter, "Enter"))
         {
             if (IsReadOnly)
             {
@@ -282,7 +283,7 @@ public sealed partial class StandardRichEdit
                 Submit();
             return true;
         }
-        if (IsKey(input, BVirtualKey.Back, "Backspace"))
+        if (input.IsKey(BVirtualKey.Back, "Backspace"))
         {
             if (IsReadOnly)
                 return false;
@@ -290,7 +291,7 @@ public sealed partial class StandardRichEdit
                 EnsureCaretVisible();
             return true;
         }
-        if (IsKey(input, 0x2E, "Delete"))
+        if (input.IsKey(0x2E, "Delete"))
         {
             if (IsReadOnly)
                 return false;
@@ -298,46 +299,46 @@ public sealed partial class StandardRichEdit
                 EnsureCaretVisible();
             return true;
         }
-        if (IsKey(input, BVirtualKey.Left, "Left"))
+        if (input.IsKey(BVirtualKey.Left, "Left"))
         {
             MoveFocusTo(AfterHiddenRuns(control
                 ? RichEditWordNavigation.WordLeft(Document, Selection.Focus)
                 : Document.PositionLeftOf(Selection.Focus), forward: false), shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Right, "Right"))
+        if (input.IsKey(BVirtualKey.Right, "Right"))
         {
             MoveFocusTo(AfterHiddenRuns(control
                 ? RichEditWordNavigation.WordRight(Document, Selection.Focus)
                 : Document.PositionRightOf(Selection.Focus), forward: true), shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Up, "Up"))
+        if (input.IsKey(BVirtualKey.Up, "Up"))
         {
             MoveVertical(-1, shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Down, "Down"))
+        if (input.IsKey(BVirtualKey.Down, "Down"))
         {
             MoveVertical(1, shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.Home, "Home"))
+        if (input.IsKey(BVirtualKey.Home, "Home"))
         {
             MoveFocusTo(control ? RichTextDocument.Start : VisualLineStart(Selection.Focus), shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.End, "End"))
+        if (input.IsKey(BVirtualKey.End, "End"))
         {
             MoveFocusTo(control ? Document.End : VisualLineEnd(Selection.Focus), shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.PageUp, "PageUp"))
+        if (input.IsKey(BVirtualKey.PageUp, "PageUp"))
         {
             PageMove(-1, shift);
             return true;
         }
-        if (IsKey(input, BVirtualKey.PageDown, "PageDown"))
+        if (input.IsKey(BVirtualKey.PageDown, "PageDown"))
         {
             PageMove(1, shift);
             return true;
@@ -413,12 +414,12 @@ public sealed partial class StandardRichEdit
     /// </summary>
     private bool HandleControlChord(UiInputEvent input)
     {
-        if (IsKey(input, BVirtualKey.A, "A"))
+        if (input.IsKey(BVirtualKey.A, "A"))
         {
             SelectAllInternal();
             return true;
         }
-        if (IsKey(input, BVirtualKey.C, "C"))
+        if (input.IsKey(BVirtualKey.C, "C"))
         {
             RunCommand(RichEditCommand.Copy);
             return true;
@@ -426,37 +427,37 @@ public sealed partial class StandardRichEdit
         if (IsReadOnly)
             return false;
 
-        if (IsKey(input, 0x58, "X"))
+        if (input.IsKey(0x58, "X"))
         {
             RunCommand(RichEditCommand.Cut);
             return true;
         }
-        if (IsKey(input, 0x56, "V"))
+        if (input.IsKey(0x56, "V"))
         {
             RunCommand(RichEditCommand.Paste);
             return true;
         }
-        if (IsKey(input, 0x5A, "Z"))
+        if (input.IsKey(0x5A, "Z"))
         {
             RunCommand(RichEditCommand.Undo);
             return true;
         }
-        if (IsKey(input, 0x59, "Y"))
+        if (input.IsKey(0x59, "Y"))
         {
             RunCommand(RichEditCommand.Redo);
             return true;
         }
-        if (IsKey(input, 0x42, "B"))
+        if (input.IsKey(0x42, "B"))
         {
             RunCommand(RichEditCommand.Bold);
             return true;
         }
-        if (IsKey(input, 0x49, "I"))
+        if (input.IsKey(0x49, "I"))
         {
             RunCommand(RichEditCommand.Italic);
             return true;
         }
-        if (IsKey(input, 0x55, "U"))
+        if (input.IsKey(0x55, "U"))
         {
             RunCommand(RichEditCommand.Underline);
             return true;
@@ -472,11 +473,6 @@ public sealed partial class StandardRichEdit
         EnsureCaretVisible();
         return changed;
     }
-
-    private static bool IsKey(UiInputEvent input, int nativeKeyCode, string name) =>
-        input.NativeKeyCode == nativeKeyCode ||
-        string.Equals(input.KeyName, name, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(input.KeyName, "VirtualKey:" + nativeKeyCode.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
     // --- Navigation --------------------------------------------------------
 

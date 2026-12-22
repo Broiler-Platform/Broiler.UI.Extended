@@ -215,103 +215,61 @@ public sealed partial class StandardCodeEditor
 
         // AltGr arrives as Ctrl+Alt on Windows and types characters, so it is
         // no shortcut: on a Polish keyboard AltGr+A is a letter.
-        bool shortcut = control && !alt;
-
-        switch (KeyName(input))
+        if (control && !alt)
         {
-            case "ArrowLeft":
-                MoveCaret(control ? CodeCaretMovement.WordLeft : CodeCaretMovement.Left, shift);
-                return true;
-            case "ArrowRight":
-                MoveCaret(control ? CodeCaretMovement.WordRight : CodeCaretMovement.Right, shift);
-                return true;
-            case "ArrowUp":
-                MoveCaret(CodeCaretMovement.Up, shift);
-                return true;
-            case "ArrowDown":
-                MoveCaret(CodeCaretMovement.Down, shift);
-                return true;
-            case "Home":
-                MoveCaret(control ? CodeCaretMovement.DocumentStart : CodeCaretMovement.LineStart, shift);
-                return true;
-            case "End":
-                MoveCaret(control ? CodeCaretMovement.DocumentEnd : CodeCaretMovement.LineEnd, shift);
-                return true;
-            case "PageUp":
-                MoveCaret(CodeCaretMovement.PageUp, shift);
-                return true;
-            case "PageDown":
-                MoveCaret(CodeCaretMovement.PageDown, shift);
-                return true;
-            case "Backspace":
-                return DeleteBackward();
-            case "Delete":
-                return DeleteForward();
-            case "Enter":
-                return InsertNewLine();
-            // Ctrl+Tab and Alt+Tab belong to the application and the desktop.
-            case "Tab" when !control && !alt:
-                return shift ? Outdent() : Indent();
-            case "A" when shortcut:
+            if (input.IsKey('A', "A"))
+            {
                 SelectAll();
                 return true;
-            case "Z" when shortcut:
+            }
+            if (input.IsKey('Z', "Z"))
                 return shift ? Redo() : Undo();
-            case "Y" when shortcut:
+            if (input.IsKey('Y', "Y"))
                 return Redo();
-            case "C" when shortcut:
+            if (input.IsKey('C', "C"))
                 return Copy();
-            case "X" when shortcut:
+            if (input.IsKey('X', "X"))
                 return Cut();
-            case "V" when shortcut:
+            if (input.IsKey('V', "V"))
                 return Paste();
-            default:
-                return false;
+        }
+
+        if (input.IsKey(BVirtualKey.Left, "Left"))
+            return Move(control ? CodeCaretMovement.WordLeft : CodeCaretMovement.Left);
+        if (input.IsKey(BVirtualKey.Right, "Right"))
+            return Move(control ? CodeCaretMovement.WordRight : CodeCaretMovement.Right);
+        if (input.IsKey(BVirtualKey.Up, "Up"))
+            return Move(CodeCaretMovement.Up);
+        if (input.IsKey(BVirtualKey.Down, "Down"))
+            return Move(CodeCaretMovement.Down);
+        if (input.IsKey(BVirtualKey.Home, "Home"))
+            return Move(control ? CodeCaretMovement.DocumentStart : CodeCaretMovement.LineStart);
+        if (input.IsKey(BVirtualKey.End, "End"))
+            return Move(control ? CodeCaretMovement.DocumentEnd : CodeCaretMovement.LineEnd);
+        if (input.IsKey(BVirtualKey.PageUp, "PageUp"))
+            return Move(CodeCaretMovement.PageUp);
+        if (input.IsKey(BVirtualKey.PageDown, "PageDown"))
+            return Move(CodeCaretMovement.PageDown);
+
+        if (input.IsKey(BVirtualKey.Back, "Backspace"))
+            return DeleteBackward();
+        if (input.IsKey(0x2E, "Delete"))
+            return DeleteForward();
+        if (input.IsKey(BVirtualKey.Enter, "Enter"))
+            return InsertNewLine();
+
+        // Ctrl+Tab and Alt+Tab belong to the application and the desktop.
+        if (!control && !alt && input.IsKey(BVirtualKey.Tab, "Tab"))
+            return shift ? Outdent() : Indent();
+
+        return false;
+
+        bool Move(CodeCaretMovement movement)
+        {
+            MoveCaret(movement, shift);
+            return true;
         }
     }
-
-    /// <summary>
-    /// The pressed key under the name <see cref="OnKey"/> has for it. The
-    /// Windows and Android input packages send "KeyC" and "ArrowDown",
-    /// Broiler.Hosting.Linux "C" and "Down", the adapter for Win32 windows only
-    /// a code, "VirtualKey:67", and a browser the character the key types.
-    /// </summary>
-    /// <remarks>
-    /// The code counts only where the name does not tell the key: where it is
-    /// made from the code, or is a character other than a letter or digit. It
-    /// is a Windows code there. Elsewhere it can be the platform's own: 46,
-    /// Delete on Windows, is C on Linux, and Broiler.Code sends it with "C".
-    /// </remarks>
-    private static string KeyName(UiInputEvent input)
-    {
-        string name = input.KeyName ?? string.Empty;
-        if (name.Length == 1 && char.IsAsciiLetterOrDigit(name[0]))
-            return name.ToUpperInvariant();
-        if (name.Length <= 1 || name.StartsWith("VirtualKey:", StringComparison.Ordinal))
-            return NameOfVirtualKey(input.NativeKeyCode) ?? name;
-        if (name.Length == 4 && name.StartsWith("Key", StringComparison.Ordinal))
-            return name[3..];
-
-        return name is "Left" or "Right" or "Up" or "Down" ? "Arrow" + name : name;
-    }
-
-    private static string? NameOfVirtualKey(int code) => code switch
-    {
-        BVirtualKey.Back => "Backspace",
-        BVirtualKey.Tab => "Tab",
-        BVirtualKey.Enter => "Enter",
-        BVirtualKey.PageUp => "PageUp",
-        BVirtualKey.PageDown => "PageDown",
-        BVirtualKey.End => "End",
-        BVirtualKey.Home => "Home",
-        BVirtualKey.Left => "ArrowLeft",
-        BVirtualKey.Up => "ArrowUp",
-        BVirtualKey.Right => "ArrowRight",
-        BVirtualKey.Down => "ArrowDown",
-        0x2E => "Delete",
-        >= 'A' and <= 'Z' => ((char)code).ToString(),
-        _ => null,
-    };
 
     private bool OnTextInput(UiInputEvent input)
     {
